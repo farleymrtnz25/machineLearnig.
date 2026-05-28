@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autoencoders — Práctica Interactiva</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Default Dark Mode (Minimalist charcoal/black) */
+  --bg: #000000;
+  --bg-card: #0a0a0a;
+  --bg-input: #121212;
+  --border: #222222;
+  --border-focus: #444444;
+  --text: #ffffff;
+  --text-secondary: #a0a0a0;
+  --text-muted: #555555;
+  --accent: #ffffff;
+  --accent-secondary: #cccccc;
+  
+  --success: #22c55e;
+  --success-bg: rgba(34, 197, 94, 0.08);
+  --success-border: rgba(34, 197, 94, 0.25);
+  
+  --green: #22c55e;
+  --green-bg: rgba(34, 197, 94, 0.08);
+  --green-border: rgba(34, 197, 94, 0.25);
+  
+  --yellow: #f59e0b;
+  --yellow-bg: rgba(245, 158, 11, 0.06);
+  --yellow-border: rgba(245, 158, 11, 0.2);
+  
+  --red: #ef4444;
+  --red-bg: rgba(239, 68, 68, 0.06);
+  --red-border: rgba(239, 68, 68, 0.2);
+  
+  --blue-bg: rgba(255, 255, 255, 0.03);
+  --blue-border: rgba(255, 255, 255, 0.1);
+  --radius: 8px;
+  --radius-sm: 6px;
+}
+
+body.theme-light {
+  /* Light Mode (Crisp minimal white) */
+  --bg: #fafafa;
+  --bg-card: #ffffff;
+  --bg-input: #ffffff;
+  --border: #e5e5e5;
+  --border-focus: #737373;
+  --text: #0a0a0a;
+  --text-secondary: #525252;
+  --text-muted: #a3a3a3;
+  --accent: #000000;
+  --accent-secondary: #404040;
+  
+  --success: #15803d;
+  --success-bg: rgba(21, 128, 61, 0.06);
+  --success-border: rgba(21, 128, 61, 0.18);
+  
+  --green: #15803d;
+  --green-bg: rgba(21, 128, 61, 0.06);
+  --green-border: rgba(21, 128, 61, 0.18);
+  
+  --yellow: #b45309;
+  --yellow-bg: rgba(180, 83, 9, 0.05);
+  --yellow-border: rgba(180, 83, 9, 0.18);
+  
+  --red: #b91c1c;
+  --red-bg: rgba(185, 28, 28, 0.05);
+  --red-border: rgba(185, 28, 28, 0.18);
+  
+  --blue-bg: rgba(0, 0, 0, 0.02);
+  --blue-border: rgba(0, 0, 0, 0.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 0;
+  overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.app {
+  max-width: 580px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 2rem;
+}
+.header-icon {
+  width: 40px; height: 40px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+.header-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+.header-sub { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+
+/* ── Progress dots ── */
+.dots { display: flex; gap: 6px; margin-bottom: 1.5rem; }
+.dot {
+  height: 3px; border-radius: 2px;
+  background: var(--border);
+  transition: all 0.3s ease;
+  flex: 1;
+}
+.dot.done { background: var(--text-secondary); }
+.dot.active {
+  background: var(--text);
+}
+
+/* ── Phase label ── */
+.phase {
+  font-size: 10px; font-family: 'JetBrains Mono', monospace;
+  color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+/* ── Cards ── */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.4rem;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.card:hover {
+  border-color: var(--border-focus);
+}
+.card-info { background: var(--blue-bg); border-color: var(--blue-border); }
+.card-success { background: var(--success-bg); border-color: var(--success-border); }
+.card-warn { background: var(--yellow-bg); border-color: var(--yellow-border); }
+
+.card-title {
+  font-size: 14px; font-weight: 600; margin-bottom: 8px;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.card-sub {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+}
+
+/* ── Formula display ── */
+.formula-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  margin: 12px 0;
+  text-align: center;
+}
+
+/* ── Num grid ── */
+.num-grid {
+  display: flex; gap: 8px; margin: 12px 0;
+  flex-wrap: wrap;
+}
+.num-box {
+  flex: 1; min-width: 44px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 8px;
+  text-align: center;
+  font-size: 20px; font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text);
+  transition: border-color 0.2s ease;
+}
+.num-box.win {
+  background: var(--success-bg);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+/* ── Metric row ── */
+.metric-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.metric-row-3 { grid-template-columns: 1fr 1fr 1fr; }
+.metric {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.8rem 0.5rem;
+  text-align: center;
+}
+.metric-val {
+  font-size: 22px; font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text);
+}
+.metric-lbl { font-size: 11px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* ── Table ── */
+.calc-table {
+  width: 100%; font-size: 12px; border-collapse: collapse;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+}
+.calc-table th {
+  padding: 8px 10px; color: var(--text-secondary); font-weight: 600;
+  border-bottom: 1px solid var(--border); text-align: center;
+  font-size: 11px;
+  background: var(--bg-input);
+}
+.calc-table td {
+  padding: 8px 10px; text-align: center;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+.calc-table td:first-child { text-align: left; color: var(--text); padding-left: 12px; }
+.calc-table tr:last-child td { border-bottom: none; font-weight: 600; color: var(--text); background: var(--bg-input); }
+
+/* ── Inputs ── */
+.input-row {
+  display: flex; gap: 8px; margin: 12px 0;
+}
+.input-row input, .input-grid input {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px; font-weight: 600;
+  text-align: center;
+  padding: 10px 4px;
+  width: 100%;
+  transition: all 0.15s ease;
+  outline: none;
+}
+.input-row input:focus, .input-grid input:focus {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--border);
+}
+.input-grid { display: grid; gap: 8px; margin: 12px 0; }
+
+/* ── Hint text ── */
+.hint {
+  font-size: 12px; min-height: 18px;
+  margin-bottom: 10px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.hint.ok { color: var(--success); }
+.hint.err { color: var(--red); }
+.hint.info { color: var(--yellow); }
+
+/* ── Buttons ── */
+button {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px; font-weight: 500;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+button:hover:not(:disabled) {
+  background: var(--bg-input);
+  color: var(--text);
+  border-color: var(--border-focus);
+}
+button:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-primary {
+  background: var(--accent);
+  color: var(--bg);
+  border: 1px solid var(--accent);
+  font-weight: 600;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-secondary);
+  border-color: var(--accent-secondary);
+  color: var(--bg);
+}
+.btn-success {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success);
+  font-weight: 600;
+}
+.btn-success:hover:not(:disabled) {
+  background: var(--success);
+  color: var(--bg-card);
+  border-color: var(--success);
+}
+.nav-row { display: flex; gap: 8px; margin-top: 12px; }
+.nav-row button { flex: 1; }
+
+/* ── Diff grid ── */
+.diff-grid { display: flex; gap: 5px; margin: 8px 0; }
+.diff-cell {
+  flex: 1;
+  border-radius: 4px;
+  padding: 6px 3px;
+  text-align: center;
+  font-size: 11px; font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid transparent;
+}
+.diff-zero { background: var(--success-bg); border-color: var(--success-border); color: var(--success); }
+.diff-low  { background: var(--yellow-bg); border-color: var(--yellow-border); color: var(--yellow); }
+.diff-high { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+
+/* ── MSE bar ── */
+.mse-bar-wrap {
+  height: 4px; background: var(--border);
+  border-radius: 2px; overflow: hidden; margin-top: 10px;
+}
+.mse-bar { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+
+/* ── Badge ── */
+.badge {
+  display: inline-block;
+  font-size: 11px; font-weight: 600;
+  padding: 2px 8px; border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.badge-green { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+.badge-yellow { background: var(--yellow-bg); color: var(--yellow); border: 1px solid var(--yellow-border); }
+.badge-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+/* ── Level selector ── */
+.level-cards { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+.level-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.25rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex; align-items: center; gap: 14px;
+}
+.level-card:hover {
+  border-color: var(--border-focus);
+}
+.level-card.selected {
+  border-color: var(--text);
+  background: var(--bg-input);
+}
+.level-icon {
+  width: 40px; height: 40px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+}
+.level-info { flex: 1; }
+.level-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.level-desc { font-size: 12px; color: var(--text-secondary); margin-top: 3px; line-height: 1.5; }
+.level-tags { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.tag {
+  font-size: 10px; font-family: 'JetBrains Mono', monospace;
+  background: var(--bg-input); color: var(--text-secondary);
+  padding: 2px 6px; border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+/* ── Attempt history ── */
+.attempt-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  margin-bottom: 10px;
+}
+.attempt-header {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.attempt-nums { display: flex; gap: 6px; margin-bottom: 8px; }
+.attempt-num {
+  flex: 1;
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 4px; padding: 6px 3px;
+  text-align: center; font-size: 14px; font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-secondary);
+}
+
+/* ── Reveal animation ── */
+.fade-in {
+  animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Win screen ── */
+.win-screen {
+  text-align: center; padding: 1.5rem 1rem;
+}
+.win-emoji { font-size: 36px; margin-bottom: 12px; }
+.win-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+.win-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; line-height: 1.6; }
+
+/* ── Concept badges ── */
+.concept-row {
+  display: flex; flex-direction: column; gap: 10px; margin: 12px 0;
+}
+.concept-item {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: var(--radius);
+}
+.concept-icon {
+  width: 26px; height: 26px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+  flex-shrink: 0; margin-top: 1px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.concept-text { font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+.concept-text b { color: var(--text); font-weight: 600; }
+
+/* ── Section divider ── */
+.divider {
+  border: none; border-top: 1px solid var(--border);
+  margin: 14px 0;
+}
+
+/* ── Manual calc quiz (Nivel 2) ── */
+.quiz-block {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.2rem;
+  margin: 10px 0;
+}
+.quiz-q { font-size: 13px; font-weight: 600; margin-bottom: 10px; color: var(--text); }
+.quiz-input-row { display: flex; gap: 8px; align-items: center; }
+.quiz-input-row input {
+  width: 90px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px; font-weight: 700;
+  text-align: center; padding: 10px 4px;
+  outline: none;
+}
+.quiz-input-row input:focus { border-color: var(--text); }
+.quiz-fb { font-size: 12px; font-family: 'JetBrains Mono', monospace; margin-top: 8px; min-height: 16px; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-icon">🧠</div>
+    <div style="flex: 1;">
+      <div class="header-title">Autoencoders</div>
+      <div class="header-sub">x' = g(f(x)) · MSE · Reconstruction Loss</div>
+    </div>
+    <button id="theme-toggle" onclick="toggleTheme()" style="padding: 6px 12px; font-size: 12px; height: 32px; border-radius: 6px;">
+      🌓 Tema
+    </button>
+  </div>
+
+  <!-- PROGRESS DOTS -->
+  <div class="dots" id="dots-bar"></div>
+
+  <!-- ════════════ STEP 0: TEORÍA VISUAL ════════════ -->
+  <div id="step-0" class="fade-in">
+    <div class="phase">Módulo 1 — Arquitectura</div>
+    <div class="card">
+      <div class="card-title">¿Qué es un Autoencoder?</div>
+      <div class="card-sub">Una red neuronal que aprende a <b style="color:var(--text)">comprimir</b> datos y luego <b style="color:var(--text)">reconstruirlos</b>. El objetivo: que la salida sea lo más parecida posible a la entrada.</div>
+      <div class="formula-box" style="margin-top:12px; font-size:15px;">x' = g( f(x) )</div>
+      <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:4px;align-items:center;margin:12px 0;text-align:center;">
+        <div style="background:var(--blue-bg);border:1px solid var(--blue-border);border-radius:8px;padding:8px 4px;">
+          <div style="font-size:11px;color:var(--accent);font-family:'JetBrains Mono',monospace;margin-bottom:3px;">ENTRADA</div>
+          <div style="font-size:12px;color:var(--text2);">x</div>
+        </div>
+        <div style="font-size:18px;color:var(--text3);">→</div>
+        <div style="background:var(--yellow-bg);border:1px solid var(--yellow-border);border-radius:8px;padding:8px 4px;">
+          <div style="font-size:11px;color:var(--yellow);font-family:'JetBrains Mono',monospace;margin-bottom:3px;">ENCODER</div>
+          <div style="font-size:12px;color:var(--text2);">f(x)</div>
+        </div>
+        <div style="font-size:18px;color:var(--text3);">→</div>
+        <div style="background:var(--green-bg);border:1px solid var(--green-border);border-radius:8px;padding:8px 4px;">
+          <div style="font-size:11px;color:var(--green);font-family:'JetBrains Mono',monospace;margin-bottom:3px;">DECODER</div>
+          <div style="font-size:12px;color:var(--text2);">g(f(x))</div>
+        </div>
+      </div>
+      <hr class="divider">
+      <div class="concept-row">
+        <div class="concept-item">
+          <div class="concept-icon ci-yellow">f</div>
+          <div class="concept-text"><b>Encoder f(x)</b>: Reduce la dimensión. Extrae las características más importantes (latent space).</div>
+        </div>
+        <div class="concept-item">
+          <div class="concept-icon ci-green">g</div>
+          <div class="concept-text"><b>Decoder g(f(x))</b>: Reconstruye los datos desde las características comprimidas.</div>
+        </div>
+        <div class="concept-item">
+          <div class="concept-icon ci-blue">Δ</div>
+          <div class="concept-text"><b>Reconstruction Loss (MSE)</b>: Mide qué tan diferente es x' respecto a x. Entrenar = minimizar este error.</div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-primary" onclick="goStep(1)">Entender MSE en detalle →</button>
+    </div>
+  </div>
+
+  <!-- ════════════ STEP 1: MSE PROFUNDO ════════════ -->
+  <div id="step-1" style="display:none" class="fade-in">
+    <div class="phase">Módulo 2 — Cálculo del MSE</div>
+    <div class="card">
+      <div class="card-title">Fórmula del MSE</div>
+      <div class="formula-box">MSE = (1/n) · Σ (xᵢ − x'ᵢ)²</div>
+      <div class="card-sub">Donde <b style="color:var(--text)">xᵢ</b> es el valor original y <b style="color:var(--text)">x'ᵢ</b> es el valor reconstruido. Se eleva al cuadrado para penalizar más los errores grandes.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ejemplo paso a paso</div>
+      <div class="card-sub" style="margin-bottom:10px;">Original: <code style="color:var(--accent)">[9, 3, 7, 5, 6]</code>&nbsp;&nbsp;Reconstruido: <code style="color:var(--yellow)">[8, 5, 6, 3, 9]</code></div>
+      <table class="calc-table">
+        <tr><th>xᵢ</th><th>x'ᵢ</th><th>(xᵢ − x'ᵢ)</th><th>(xᵢ − x'ᵢ)²</th></tr>
+        <tr><td>9</td><td>8</td><td>+1</td><td>1</td></tr>
+        <tr><td>3</td><td>5</td><td>−2</td><td>4</td></tr>
+        <tr><td>7</td><td>6</td><td>+1</td><td>1</td></tr>
+        <tr><td>5</td><td>3</td><td>+2</td><td>4</td></tr>
+        <tr><td>6</td><td>9</td><td>−3</td><td>9</td></tr>
+        <tr><td colspan="3" style="text-align:right;color:var(--text2)">Σ dif² =</td><td>19</td></tr>
+        <tr><td colspan="3" style="text-align:right;color:var(--accent)">MSE = 19/5 =</td><td style="color:var(--accent)">3.8</td></tr>
+      </table>
+      <div class="card-sub" style="margin-top:10px;">Un MSE de <b style="color:var(--yellow)">3.8</b> indica reconstrucción imperfecta. El objetivo del entrenamiento es llevar este valor a <b style="color:var(--green)">0</b>.</div>
+    </div>
+
+    <!-- Quiz rápido de MSE -->
+    <div class="card card-warn">
+      <div class="card-title">🧮 Calcula tú el MSE</div>
+      <div class="card-sub" style="margin-bottom:10px;">Original: <code style="color:var(--text)">[4, 8, 2]</code>&nbsp;&nbsp;Reconstruido: <code style="color:var(--text)">[6, 6, 4]</code></div>
+      <div class="quiz-block">
+        <div class="quiz-q">¿Cuánto es Σ(xᵢ − x'ᵢ)² ?</div>
+        <div class="quiz-input-row">
+          <input type="number" id="q1-ans" placeholder="?" oninput="checkQuiz1()">
+          <span style="font-size:12px;color:var(--text3)">(4+4+4 = ?)</span>
+        </div>
+        <div class="quiz-fb" id="q1-fb"></div>
+      </div>
+      <div class="quiz-block" id="q2-block" style="opacity:0.3;pointer-events:none">
+        <div class="quiz-q">¿Cuánto es el MSE? (dividir entre n=3)</div>
+        <div class="quiz-input-row">
+          <input type="number" id="q2-ans" placeholder="?" step="0.01" oninput="checkQuiz2()">
+        </div>
+        <div class="quiz-fb" id="q2-fb"></div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button onclick="goStep(0)">← Atrás</button>
+      <button class="btn-primary" id="btn-next-2" onclick="goStep(2)" disabled>Actividad práctica →</button>
+    </div>
+  </div>
+
+  <!-- ════════════ STEP 2: SELECTOR DE NIVEL ════════════ -->
+  <div id="step-2" style="display:none" class="fade-in">
+    <div class="phase">Actividad — Selecciona nivel</div>
+    <div class="card">
+      <div class="card-title">Tú eres el Decoder</div>
+      <div class="card-sub">El Encoder ya comprimió los datos. Tu misión es <b style="color:var(--text)">reconstruir el vector original</b> usando solo las estadísticas del espacio latente. Elige tu nivel:</div>
+    </div>
+
+    <div class="level-cards">
+      <div class="level-card" id="lvl-0" onclick="selectLevel(0)">
+        <div class="level-icon" style="background:var(--green-bg);">🟢</div>
+        <div class="level-info">
+          <div class="level-name">Nivel 1 — Básico</div>
+          <div class="level-desc">4 números. Encoder da: Suma y Promedio. Sin restricciones adicionales.</div>
+          <div class="level-tags"><span class="tag">4 valores</span><span class="tag">2 pistas</span><span class="tag">enteros</span></div>
+        </div>
+      </div>
+      <div class="level-card" id="lvl-1" onclick="selectLevel(1)">
+        <div class="level-icon" style="background:var(--yellow-bg);">🟡</div>
+        <div class="level-info">
+          <div class="level-name">Nivel 2 — Intermedio</div>
+          <div class="level-desc">5 números. El Encoder da: Suma, Promedio y Máximo. Debes calcular el MSE manualmente al final.</div>
+          <div class="level-tags"><span class="tag">5 valores</span><span class="tag">3 pistas</span></div>
+        </div>
+      </div>
+      <div class="level-card" id="lvl-2" onclick="selectLevel(2)">
+        <div class="level-icon" style="background:var(--red-bg);">🔴</div>
+        <div class="level-info">
+          <div class="level-name">Nivel 3 — Avanzado</div>
+          <div class="level-desc">6 números enteros. El Encoder da: Suma, Promedio, Máximo y Mínimo. Debes calcular el MSE manualmente al final.</div>
+          <div class="level-tags"><span class="tag">6 valores</span><span class="tag">4 pistas</span><span class="tag">enteros</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button onclick="goStep(1)">← Atrás</button>
+      <button class="btn-primary" id="btn-start-game" onclick="startGame()" disabled>Comenzar →</button>
+    </div>
+  </div>
+
+  <!-- ════════════ STEP 3: JUEGO ════════════ -->
+  <div id="step-3" style="display:none" class="fade-in">
+    <div class="phase" id="game-phase">Actividad</div>
+
+    <!-- Encoder info card -->
+    <div class="card card-info" id="encoder-info"></div>
+
+    <!-- MSE manual quiz (Nivel 2 y 3) -->
+    <div id="mse-quiz-card" style="display:none" class="card card-warn">
+      <div class="card-title">🧮 Calcula el MSE antes de enviar</div>
+      <div class="card-sub" style="margin-bottom:8px;" id="mse-quiz-hint">Ingresa tus números arriba y calcula el MSE comparando con el original comprimido.</div>
+      <div class="quiz-block">
+        <div class="quiz-q" id="mse-quiz-q">¿Cuánto es el MSE de tu intento?</div>
+        <div class="quiz-input-row">
+          <input type="number" id="mse-manual-input" placeholder="?" step="0.01" oninput="validateMSEManual()">
+          <span style="font-size:11px;color:var(--text3)" id="mse-manual-fb-inline"></span>
+        </div>
+        <div class="quiz-fb" id="mse-manual-fb"></div>
+      </div>
+    </div>
+
+    <!-- Input card -->
+    <div class="card" id="game-input-card">
+      <div class="card-title" id="game-input-title">Ingresa tu reconstrucción</div>
+      <div id="game-inputs"></div>
+      <div class="hint" id="game-hint"></div>
+      <button class="btn-primary" id="game-submit" onclick="submitGameAttempt()" disabled>Enviar intento</button>
+    </div>
+
+    <!-- Attempts history -->
+    <div id="game-attempts"></div>
+
+    <!-- Win -->
+    <div id="game-win" style="display:none">
+
+      <!-- Paso A: reconstrucción lograda + original revelado -->
+      <div class="card card-success" id="win-step-a">
+        <div class="win-screen">
+          <div class="win-emoji">🎯</div>
+          <div class="win-title">¡Reconstrucción perfecta!</div>
+          <div class="win-sub" id="win-sub-text">Encontraste el vector original exacto.</div>
+          <div class="num-grid" id="win-nums" style="justify-content:center;max-width:320px;margin:0 auto 10px;"></div>
+          <button class="btn-success" onclick="showWinQuiz()" style="margin-top:4px;">Calcular MSE →</button>
+        </div>
+      </div>
+
+      <!-- Paso B: quiz MSE usando un intento fallido real -->
+      <div class="card card-warn" id="win-step-b" style="display:none">
+        <div class="card-title">🧮 Demuestra que aprendiste — Calcula el MSE</div>
+        <div class="card-sub" style="margin-bottom:10px;" id="win-quiz-desc"></div>
+        <!-- tabla de diferencias visible -->
+        <div id="win-quiz-table" style="margin-bottom:10px;"></div>
+        <div class="quiz-block">
+          <div class="quiz-q" id="win-sigma-q">Paso 1: ¿Cuánto es la suma de cuadrados Σ(xi − xi')²?</div>
+          <div class="quiz-input-row">
+            <input type="number" id="win-sigma-ans" placeholder="?" step="0.01" oninput="checkWinSigma()">
+          </div>
+          <div class="quiz-fb" id="win-sigma-fb"></div>
+        </div>
+        <div class="quiz-block" id="win-mse-block" style="opacity:0.3;pointer-events:none">
+          <div class="quiz-q" id="win-mse-divide-q">Paso 2: ¿Cuánto es el MSE? (divide entre n)</div>
+          <div class="quiz-input-row">
+            <input type="number" id="win-mse-ans" placeholder="?" step="0.01" oninput="checkWinMSE()">
+          </div>
+          <div class="quiz-fb" id="win-mse-fb"></div>
+        </div>
+      </div>
+
+      <!-- Paso C: acceso a reflexión -->
+      <div class="card" id="win-step-c" style="display:none;text-align:center;padding:1.2rem;">
+        <div style="font-size:22px;margin-bottom:8px;">✅</div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:6px;">¡MSE calculated correctamente!</div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:14px;" id="win-step-c-msg"></div>
+        <button class="btn-success" onclick="goStep(4)">Ver reflexión final →</button>
+      </div>
+    </div>
+
+    <div class="nav-row" id="game-nav">
+      <button onclick="goStep(2)">← Cambiar nivel</button>
+      <button onclick="resetGame()" style="color:var(--text3)">Reiniciar intentos</button>
+    </div>
+  </div>
+
+  <!-- ════════════ STEP 4: REFLEXIÓN FINAL ════════════ -->
+  <div id="step-4" style="display:none" class="fade-in">
+    <div class="phase">Reflexión final</div>
+    <div class="card">
+      <div class="card-title">¿Qué demostró la actividad?</div>
+      <div class="concept-row">
+        <div class="concept-item">
+          <div class="concept-icon ci-yellow">f</div>
+          <div class="concept-text"><b>El Encoder pierde información.</b> Con solo suma/promedio no puedes saber exactamente cuáles eran los valores originales. Múltiples combinaciones válidas → espacio de soluciones infinito.</div>
+        </div>
+        <div class="concept-item">
+          <div class="concept-icon ci-green">g</div>
+          <div class="concept-text"><b>El Decoder aproxima.</b> Cada intento fue una reconstrucción. A más pistas (latent space más rico), más fácil reconstruir con MSE bajo.</div>
+        </div>
+        <div class="concept-item">
+          <div class="concept-icon ci-blue">Δ</div>
+          <div class="concept-text"><b>MSE guía el aprendizaje.</b> La red neuronal real ajusta sus pesos para minimizar este error en miles de iteraciones. Tú lo hiciste manualmente.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px;">Resumen de conceptos</div>
+      <table class="calc-table">
+        <tr><th style="text-align:left">Concepto</th><th>Símbolo</th><th>Función</th></tr>
+        <tr><td>Entrada</td><td>x</td><td>datos originales</td></tr>
+        <tr><td>Encoder</td><td>f(x)</td><td>comprime a latent space</td></tr>
+        <tr><td>Espacio latente</td><td>z</td><td>representación comprimida</td></tr>
+        <tr><td>Decoder</td><td>g(z)</td><td>reconstruye desde z</td></tr>
+        <tr><td>Salida</td><td>x'</td><td>reconstrucción</td></tr>
+        <tr><td>Pérdida</td><td>MSE</td><td>(1/n)Σ(x−x')²</td></tr>
+      </table>
+    </div>
+
+    <div class="formula-box" style="font-size:14px;">
+      Objetivo: minimizar MSE( x, g(f(x)) )
+    </div>
+
+    <div class="nav-row">
+      <button onclick="goStep(3)">← Volver a actividad</button>
+      <button onclick="goStep(0)" class="btn-primary">Reiniciar desde cero</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── THEME TOGGLE ──
+function toggleTheme() {
+  document.body.classList.toggle('theme-light');
+  const isLight = document.body.classList.contains('theme-light');
+  localStorage.setItem('theme', isLight ? 'light' : 'dark');
+}
+
+// Load theme preference on load
+(function() {
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme === 'light') {
+    document.body.classList.add('theme-light');
+  }
+})();
+
+// ── STATE ──
+const TOTAL_STEPS = 5;
+let currentLevel = -1;
+let attempts = [];
+let mseManualOk = false;
+let q1Done = false;
+
+// Level configurations
+const LEVELS = [
+  {
+    name: "Nivel 1 — Básico",
+    original: [8, 14, 6, 12],
+    n: 4,
+    stats: (v) => ({
+      "Suma": v.reduce((a,b)=>a+b,0),
+      "Promedio": (v.reduce((a,b)=>a+b,0)/v.length).toFixed(1)
+    }),
+    rules: "4 números enteros que sumen 40 y tengan promedio 10.",
+    validate: (vals) => {
+      if (!vals.every(v => Number.isInteger(v))) return "Los valores deben ser enteros.";
+      const sum = vals.reduce((a,b)=>a+b,0);
+      if (Math.abs(sum - 40) > 0.01) return `Suma actual: ${sum} (necesitas 40)`;
+      const avg = sum / vals.length;
+      if (Math.abs(avg - 10) > 0.01) return `Promedio: ${avg.toFixed(2)} (necesitas 10)`;
+      return null;
+    },
+    inputCols: 4,
+    showMSEQuiz: false,
+    integerOnly: true,
+    decimals: 0
+  },
+  {
+    name: "Nivel 2 — Intermedio",
+    original: [12, 7, 18, 5, 8],
+    n: 5,
+    stats: (v) => ({
+      "Suma": v.reduce((a,b)=>a+b,0),
+      "Promedio": (v.reduce((a,b)=>a+b,0)/v.length).toFixed(1),
+      "Máximo": Math.max(...v)
+    }),
+    rules: "5 números enteros que sumen 50, tengan promedio 10 y el máximo sea 18.",
+    validate: (vals) => {
+      if (!vals.every(v => Number.isInteger(v))) return "Los valores deben ser enteros.";
+      const sum = vals.reduce((a,b)=>a+b,0);
+      if (Math.abs(sum - 50) > 0.01) return `Suma: ${sum} (necesitas 50)`;
+      const avg = sum / vals.length;
+      if (Math.abs(avg - 10) > 0.01) return `Promedio: ${avg.toFixed(1)} (necesitas 10)`;
+      const mx = Math.max(...vals);
+      if (mx !== 18) return `Máximo: ${mx} (necesitas que algún valor sea 18)`;
+      return null;
+    },
+    inputCols: 5,
+    showMSEQuiz: false,
+    integerOnly: true,
+    decimals: 0
+  },
+  {
+    name: "Nivel 3 — Avanzado",
+    original: [3, 8, 6, 2, 15, 2],
+    n: 6,
+    stats: (v) => {
+      const sum = v.reduce((a,b)=>a+b,0);
+      const avg = sum/v.length;
+      return {
+        "Suma": sum,
+        "Promedio": avg.toFixed(1),
+        "Máximo": Math.max(...v),
+        "Mínimo": Math.min(...v)
+      };
+    },
+    rules: "6 números enteros que sumen 36, promedio 6, máximo 15 y mínimo 2.",
+    validate: (vals) => {
+      if (!vals.every(v => Number.isInteger(v))) return "Los valores deben ser enteros.";
+      const sum = vals.reduce((a,b)=>a+b,0);
+      if (Math.abs(sum - 36) > 0.01) return `Suma: ${sum} (necesitas 36)`;
+      const avg = sum/vals.length;
+      if (Math.abs(avg - 6) > 0.01) return `Promedio: ${avg.toFixed(1)} (necesitas 6)`;
+      const mx = Math.max(...vals);
+      if (mx !== 15) return `Máximo: ${mx} (necesitas que algún valor sea 15)`;
+      const mn = Math.min(...vals);
+      if (mn !== 2) return `Mínimo: ${mn} (necesitas que algún valor sea 2)`;
+      return null;
+    },
+    inputCols: 6,
+    showMSEQuiz: false,
+    integerOnly: true,
+    decimals: 0
+  }
+];
+
+// ── DOTS ──
+function updateDots(active) {
+  const bar = document.getElementById('dots-bar');
+  bar.innerHTML = '';
+  for (let i = 0; i < TOTAL_STEPS; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === active ? ' active' : i < active ? ' done' : '');
+    bar.appendChild(d);
+  }
+}
+
+function goStep(n) {
+  for (let i = 0; i < TOTAL_STEPS; i++) {
+    const el = document.getElementById('step-' + i);
+    if (el) el.style.display = i === n ? 'block' : 'none';
+  }
+  updateDots(n);
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// ── QUIZ STEP 1 ──
+function checkQuiz1() {
+  const val = parseFloat(document.getElementById('q1-ans').value);
+  const fb = document.getElementById('q1-fb');
+  if (isNaN(val)) { fb.textContent = ''; return; }
+  if (Math.abs(val - 12) < 0.01) {
+    fb.textContent = '✓ Correcto! (2²+2²+2²) = 4+4+4 = 12';
+    fb.style.color = 'var(--green)';
+    q1Done = true;
+    const q2 = document.getElementById('q2-block');
+    q2.style.opacity = '1';
+    q2.style.pointerEvents = '';
+  } else {
+    fb.textContent = `✗ Revisa: (4−6)²=4, (8−6)²=4, (2−4)²=4 → suma = ?`;
+    fb.style.color = 'var(--red)';
+  }
+}
+
+function checkQuiz2() {
+  const val = parseFloat(document.getElementById('q2-ans').value);
+  const fb = document.getElementById('q2-fb');
+  if (isNaN(val)) { fb.textContent = ''; return; }
+  if (Math.abs(val - 4) < 0.01) {
+    fb.textContent = '✓ Correcto! MSE = 12/3 = 4.0';
+    fb.style.color = 'var(--green)';
+    document.getElementById('btn-next-2').disabled = false;
+    document.getElementById('btn-next-2').classList.add('btn-primary');
+  } else {
+    fb.textContent = `✗ MSE = Σdif²/n = 12/3 = ?`;
+    fb.style.color = 'var(--red)';
+  }
+}
+
+// ── LEVEL SELECT ──
+function selectLevel(idx) {
+  currentLevel = idx;
+  document.querySelectorAll('.level-card').forEach((c, i) => {
+    c.classList.toggle('selected', i === idx);
+  });
+  document.getElementById('btn-start-game').disabled = false;
+}
+
+// ── START GAME ──
+function startGame() {
+  attempts = [];
+  mseManualOk = false;
+  const lv = LEVELS[currentLevel];
+
+  // Phase label
+  document.getElementById('game-phase').textContent = lv.name;
+
+  // Encoder info
+  const stats = lv.stats(lv.original);
+  let statsHtml = `<div class="card-title" style="margin-bottom:8px;">📦 Información del Encoder (espacio latente)</div>`;
+  const cols = Object.keys(stats).length;
+  statsHtml += `<div class="metric-row ${cols > 2 ? 'metric-row-3' : ''}" style="grid-template-columns:repeat(${Math.min(cols,3)},1fr)">`;
+  for (const [k, v] of Object.entries(stats)) {
+    statsHtml += `<div class="metric"><div class="metric-val">${v}</div><div class="metric-lbl">${k}</div></div>`;
+  }
+  statsHtml += `</div>`;
+  statsHtml += `<div class="card-sub" style="margin-top:6px;">📌 Reglas: ${lv.rules}</div>`;
+  document.getElementById('encoder-info').innerHTML = statsHtml;
+
+  // MSE quiz card - hidden until 2 free attempts done
+  document.getElementById('mse-quiz-card').style.display = 'none';
+
+  // Inputs
+  buildInputs();
+
+  renderGameAttempts();
+  document.getElementById('game-win').style.display = 'none';
+  document.getElementById('game-nav').style.display = 'flex';
+  document.getElementById('game-input-card').style.opacity = '1';
+  document.getElementById('game-input-card').style.pointerEvents = '';
+
+  goStep(3);
+}
+
+function buildInputs() {
+  const lv = LEVELS[currentLevel];
+  let html = `<div class="input-row" id="game-input-row">`;
+  for (let i = 0; i < lv.n; i++) {
+    const step = lv.integerOnly ? '1' : '0.5';
+    html += `<input type="number" id="gi${i}" placeholder="${i+1}" step="${step}" oninput="validateGame()">`;
+  }
+  html += `</div>`;
+  document.getElementById('game-inputs').innerHTML = html;
+}
+
+function getGameVals() {
+  const lv = LEVELS[currentLevel];
+  return Array.from({length: lv.n}, (_, i) => {
+    const v = parseFloat(document.getElementById('gi'+i).value);
+    return lv.integerOnly ? Math.round(v) : v;
+  });
+}
+
+function validateGame() {
+  const lv = LEVELS[currentLevel];
+  const vals = getGameVals();
+  const hint = document.getElementById('game-hint');
+  const btn = document.getElementById('game-submit');
+  mseManualOk = !lv.showMSEQuiz;
+
+  if (vals.some(v => isNaN(v))) {
+    hint.textContent = '';
+    btn.disabled = true;
+    return;
+  }
+
+  const err = lv.validate(vals);
+  if (err) {
+    hint.textContent = err;
+    hint.className = 'hint err';
+    btn.disabled = true;
+  } else {
+    hint.textContent = '✓ Restricciones del encoder satisfechas';
+    hint.className = 'hint ok';
+    // If in MSE quiz phase, update quiz prompt but still allow submit after correct MSE
+    if (lv.showMSEQuiz && attempts.length >= 2) {
+      updateMSEQuizPrompt();
+      btn.disabled = !mseManualOk;
+    } else {
+      btn.disabled = false;
+    }
+  }
+}
+
+function updateMSEQuizPrompt() {
+  const lv = LEVELS[currentLevel];
+  const vals = getGameVals();
+  if (vals.some(isNaN)) return;
+  document.getElementById('mse-quiz-q').textContent =
+    `¿Cuánto es el MSE de tu propuesta? Calcula: (1/` + lv.n + `) · suma(xi - xi')^2`;
+  document.getElementById('mse-manual-input').value = '';
+  document.getElementById('mse-manual-fb').textContent = '';
+  document.getElementById('mse-manual-fb-inline').textContent = '';
+  mseManualOk = false;
+}
+
+function validateMSEManual() {
+  const lv = LEVELS[currentLevel];
+  const vals = getGameVals();
+  if (vals.some(isNaN)) return;
+
+  const actual = lv.original.reduce((acc,v,i) => acc + Math.pow(v - vals[i], 2), 0) / lv.n;
+  const entered = parseFloat(document.getElementById('mse-manual-input').value);
+  const fb = document.getElementById('mse-manual-fb');
+  const fbi = document.getElementById('mse-manual-fb-inline');
+
+  if (isNaN(entered)) { fb.textContent = ''; fbi.textContent = ''; return; }
+
+  if (Math.abs(entered - actual) < 0.15) {
+    fb.textContent = `✓ Correcto! MSE = ${actual.toFixed(2)} — ahora puedes enviar.`;
+    fb.style.color = 'var(--green)';
+    fbi.textContent = `✓`;
+    fbi.style.color = 'var(--green)';
+    mseManualOk = true;
+    // Only enable submit if game inputs also pass validation
+    const err = LEVELS[currentLevel].validate(getGameVals());
+    if (!err) document.getElementById('game-submit').disabled = false;
+  } else {
+    fb.textContent = `✗ Revisa. Pista: usa el historial de intentos para ver las diferencias.`;
+    fb.style.color = 'var(--red)';
+    fbi.textContent = '';
+    mseManualOk = false;
+    document.getElementById('game-submit').disabled = true;
+  }
+}
+
+function submitGameAttempt() {
+  const lv = LEVELS[currentLevel];
+  const vals = getGameVals();
+  const mse = lv.original.reduce((acc,v,i) => acc + Math.pow(v - vals[i], 2), 0) / lv.n;
+  const diffs = lv.original.map((orig, i) => parseFloat((orig - vals[i]).toFixed(2)));
+  attempts.push({ vals, mse, diffs });
+  renderGameAttempts();
+
+  // Reset inputs
+  for (let i = 0; i < lv.n; i++) document.getElementById('gi'+i).value = '';
+  document.getElementById('game-hint').textContent = '';
+  document.getElementById('game-submit').disabled = true;
+  mseManualOk = false;
+
+  // Show MSE quiz after 2 free attempts (for levels that have it)
+  if (lv.showMSEQuiz && attempts.length >= 2) {
+    const mqCard = document.getElementById('mse-quiz-card');
+    mqCard.style.display = 'block';
+    mqCard.style.opacity = '1';
+    document.getElementById('mse-quiz-hint').textContent =
+      `Ya tienes ${attempts.length} intentos como referencia. Ahora calcula el MSE de tu siguiente propuesta ANTES de enviarla.`;
+    document.getElementById('mse-manual-input').value = '';
+    document.getElementById('mse-manual-fb').textContent = '';
+    document.getElementById('mse-manual-fb-inline').textContent = '';
+  }
+
+  if (mse < 0.001) {
+    document.getElementById('game-win').style.display = 'block';
+    document.getElementById('win-step-b').style.display = 'none';
+    document.getElementById('win-step-c').style.display = 'none';
+    document.getElementById('game-nav').style.display = 'none';
+    document.getElementById('game-input-card').style.opacity = '0.35';
+    document.getElementById('game-input-card').style.pointerEvents = 'none';
+    if (lv.showMSEQuiz) document.getElementById('mse-quiz-card').style.opacity = '0.35';
+
+    // Show original vector
+    const wnums = document.getElementById('win-nums');
+    wnums.innerHTML = lv.original.map(v => `<div class="num-box win">${v}</div>`).join('');
+    const att = attempts.length;
+    document.getElementById('win-sub-text').textContent =
+      `Lo lograste en ${att} intento${att>1?'s':''}. Ya conoces el original — ahora calcula el MSE.`;
+
+    // Reset quiz fields
+    document.getElementById('win-sigma-ans').value = '';
+    document.getElementById('win-sigma-fb').textContent = '';
+    document.getElementById('win-mse-ans').value = '';
+    document.getElementById('win-mse-fb').textContent = '';
+    document.getElementById('win-mse-block').style.opacity = '0.3';
+    document.getElementById('win-mse-block').style.pointerEvents = 'none';
+    document.getElementById('win-step-c').style.display = 'none';
+  }
+}
+
+// Hint system: pistas progresivas según número de intento
+// intento 1: solo MSE + dirección general (subir/bajar) sin magnitud
+// intento 2: MSE + caliente/frío por posición (lejos/cerca)  
+// intento 3: MSE + rango vago (mucho/poco)
+// intento 4+: MSE + pista numérica parcial (±zona, no exacto)
+function getHintForAttempt(diffs, attemptIdx) {
+  if (attemptIdx === 0) {
+    // Solo dirección: ↑ sube, ↓ baja, ✓ ok
+    return diffs.map(d => {
+      if (Math.abs(d) < 0.05) return { label: '✓', cls: 'diff-zero' };
+      return { label: d > 0 ? '↑' : '↓', cls: 'diff-high' };
+    });
+  } else if (attemptIdx === 1) {
+    // Caliente/frío: lejos (🔴), cerca (🟡), ok (✓)
+    return diffs.map(d => {
+      const a = Math.abs(d);
+      if (a < 0.05) return { label: '✓', cls: 'diff-zero' };
+      if (a <= 3) return { label: d > 0 ? '↑ cerca' : '↓ cerca', cls: 'diff-low' };
+      return { label: d > 0 ? '↑ lejos' : '↓ lejos', cls: 'diff-high' };
+    });
+  } else if (attemptIdx === 2) {
+    // Rango vago: poco (1-2), bastante (3-5), mucho (6+)
+    return diffs.map(d => {
+      const a = Math.abs(d);
+      if (a < 0.05) return { label: '✓', cls: 'diff-zero' };
+      const mag = a <= 2 ? 'poco' : a <= 5 ? 'bastante' : 'mucho';
+      return { label: (d > 0 ? '+' : '−') + mag, cls: a <= 2 ? 'diff-low' : 'diff-high' };
+    });
+  } else {
+    // intento 4+: zona numérica aproximada (redondea al múltiplo de 2 más cercano)
+    return diffs.map(d => {
+      const a = Math.abs(d);
+      if (a < 0.05) return { label: '✓', cls: 'diff-zero' };
+      const zona = Math.round(a / 2) * 2 || 1;
+      return { label: (d > 0 ? '+' : '−') + '~' + zona, cls: a <= 2 ? 'diff-low' : 'diff-high' };
+    });
+  }
+}
+
+function renderGameAttempts() {
+  const area = document.getElementById('game-attempts');
+  if (attempts.length === 0) { area.innerHTML = ''; return; }
+  const lv = LEVELS[currentLevel];
+  const maxMse = Math.max(...attempts.map(a => a.mse), 1);
+
+  // Legend según fase actual
+  const totalAttempts = attempts.length;
+  const nextIdx = totalAttempts; // próximo intento
+  let legendText = '';
+  if (nextIdx === 0) legendText = 'Pista: solo dirección (↑ sube / ↓ baja)';
+  else if (nextIdx === 1) legendText = 'Pista: dirección + qué tan cerca estás';
+  else if (nextIdx === 2) legendText = 'Pista: magnitud vaga (poco / bastante / mucho)';
+  else legendText = 'Pista: zona numérica aproximada (~valor)';
+
+  let html = `
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;">
+    <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text3);letter-spacing:0.05em">HISTORIAL — ${totalAttempts} intento${totalAttempts!==1?'s':''}</span>
+    <span style="font-size:10px;color:var(--accent);font-family:'JetBrains Mono',monospace;">${legendText}</span>
+  </div>`;
+
+  attempts.slice().reverse().forEach((a, ri) => {
+    const idx = attempts.length - 1 - ri;
+    const pct = Math.min(100, (a.mse / (maxMse * 1.1)) * 100);
+    const barColor = a.mse < 2 ? 'var(--green)' : a.mse < 10 ? 'var(--yellow)' : 'var(--red)';
+    const badgeCls = a.mse < 2 ? 'badge-green' : a.mse < 10 ? 'badge-yellow' : 'badge-red';
+
+    const numsHtml = a.vals.map(v => `<div class="attempt-num">${v}</div>`).join('');
+    const hints = getHintForAttempt(a.diffs, idx);
+    const diffsHtml = hints.map(h =>
+      `<div class="diff-cell ${h.cls}" style="font-size:10px;">${h.label}</div>`
+    ).join('');
+
+    // Etiqueta de qué tipo de pista se mostró en ese intento
+    const hintLabels = ['Solo dirección', 'Caliente/frío', 'Magnitud vaga', 'Zona ~numérica'];
+    const hintLabel = hintLabels[Math.min(idx, 3)];
+
+    html += `
+    <div class="attempt-card fade-in">
+      <div class="attempt-header">
+        <span style="font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace">Intento #${idx+1} · <span style="color:var(--accent)">${hintLabel}</span></span>
+        <span class="badge ${badgeCls}">MSE: ${a.mse.toFixed(2)}</span>
+      </div>
+      <div class="attempt-nums">${numsHtml}</div>
+      <div class="diff-grid">${diffsHtml}</div>
+      <div class="mse-bar-wrap"><div class="mse-bar" style="width:${pct}%;background:${barColor}"></div></div>
+    </div>`;
+  });
+  area.innerHTML = html;
+}
+
+// quizAttempt: the failed attempt used for the final MSE quiz
+let quizAttempt = null;
+
+function showWinQuiz() {
+  const lv = LEVELS[currentLevel];
+  // Pick the best (lowest MSE) non-zero failed attempt for the quiz
+  const failed = attempts.slice(0, -1).filter(a => a.mse > 0.001);
+  if (failed.length === 0) {
+    // Only 1 attempt and it was perfect — use it anyway (MSE=0 case)
+    quizAttempt = attempts[0];
+  } else {
+    quizAttempt = failed.reduce((best, a) => a.mse < best.mse ? a : best, failed[0]);
+  }
+
+  const sigma = quizAttempt.diffs.reduce((acc, d) => acc + d*d, 0);
+  const mseVal = sigma / lv.n;
+
+  // Build description
+  document.getElementById('win-quiz-desc').innerHTML =
+    `Usa el intento que aparece abajo. Ya conoces el original (arriba). Calcula su MSE.`;
+
+  // Build diff table
+  const rows = lv.original.map((orig, i) => {
+    const rec = quizAttempt.vals[i];
+    const diff = orig - rec;
+    const sq = diff * diff;
+    return `<tr>
+      <td>${orig}</td>
+      <td>${rec}</td>
+      <td style="color:${Math.abs(diff)<0.01?'var(--green)':'var(--yellow)'}">${diff>0?'+':''}${diff}</td>
+      <td style="color:var(--accent)">${sq}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('win-quiz-table').innerHTML = `
+    <table class="calc-table">
+      <tr><th>xi (orig)</th><th>xi' (intento)</th><th>diferencia</th><th>diff²</th></tr>
+      ${rows}
+    </table>`;
+
+  document.getElementById('win-sigma-q').textContent =
+    `Paso 1: suma todas las diff² de la tabla. ¿Cuánto es Σ(diff²)?`;
+  document.getElementById('win-mse-divide-q').textContent =
+    `Paso 2: divide entre n=${lv.n}. ¿Cuánto es el MSE?`;
+
+  // Store expected answers
+  document.getElementById('win-sigma-ans').dataset.expected = sigma.toFixed(4);
+  document.getElementById('win-mse-ans').dataset.expected = mseVal.toFixed(4);
+
+  document.getElementById('win-step-b').style.display = 'block';
+  document.getElementById('win-step-b').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function checkWinSigma() {
+  const input = document.getElementById('win-sigma-ans');
+  const val = parseFloat(input.value);
+  const expected = parseFloat(input.dataset.expected);
+  const fb = document.getElementById('win-sigma-fb');
+  if (isNaN(val)) { fb.textContent = ''; return; }
+  if (Math.abs(val - expected) < 0.15) {
+    fb.textContent = `✓ Correcto! Σ(diff²) = ${expected.toFixed(2)}`;
+    fb.style.color = 'var(--green)';
+    const block = document.getElementById('win-mse-block');
+    block.style.opacity = '1';
+    block.style.pointerEvents = '';
+  } else {
+    fb.textContent = `✗ Suma todas las columnas diff² de la tabla.`;
+    fb.style.color = 'var(--red)';
+  }
+}
+
+function checkWinMSE() {
+  const input = document.getElementById('win-mse-ans');
+  const val = parseFloat(input.value);
+  const expected = parseFloat(input.dataset.expected);
+  const lv = LEVELS[currentLevel];
+  const fb = document.getElementById('win-mse-fb');
+  if (isNaN(val)) { fb.textContent = ''; return; }
+  if (Math.abs(val - expected) < 0.15) {
+    fb.textContent = `✓ Perfecto! MSE = ${expected.toFixed(2)}`;
+    fb.style.color = 'var(--green)';
+    const msg = `Calculaste MSE = ${expected.toFixed(2)} para ese intento fallido. ` +
+      `El Autoencoder entrena miles de veces para bajar ese número hasta 0.`;
+    document.getElementById('win-step-c-msg').textContent = msg;
+    document.getElementById('win-step-c').style.display = 'block';
+    document.getElementById('win-step-c').scrollIntoView({behavior:'smooth', block:'start'});
+  } else {
+    fb.textContent = `✗ Divide ${parseFloat(document.getElementById('win-sigma-ans').dataset.expected).toFixed(2)} entre ${lv.n}.`;
+    fb.style.color = 'var(--red)';
+  }
+}
+
+function resetGame() {
+  attempts = [];
+  mseManualOk = false;
+  renderGameAttempts();
+  const lv = LEVELS[currentLevel];
+  for (let i = 0; i < lv.n; i++) {
+    const el = document.getElementById('gi'+i);
+    if (el) el.value = '';
+  }
+  document.getElementById('game-hint').textContent = '';
+  document.getElementById('game-submit').disabled = true;
+  document.getElementById('game-win').style.display = 'none';
+  document.getElementById('game-nav').style.display = 'flex';
+  document.getElementById('game-input-card').style.opacity = '1';
+  document.getElementById('game-input-card').style.pointerEvents = '';
+  document.getElementById('mse-quiz-card').style.display = 'none';
+  document.getElementById('mse-manual-input').value = '';
+  document.getElementById('mse-manual-fb').textContent = '';
+  document.getElementById('mse-manual-fb-inline').textContent = '';
+  mseManualOk = false;
+}
+
+// Init
+updateDots(0);
+</script>
+</body>
+</html>
